@@ -6,7 +6,7 @@
 
 界面走简约轻玻璃风：柔和渐变底、玻璃卡片、胶囊按钮、iOS 风格开关与自定义勾选框；合并方式与定时模式是带滑动滑块的分段控件；选中的会话会在底部浮出一条玻璃操作条。卡片入场上浮、开关弹性、勾选弹跳、浮条与弹窗回弹都有过渡，并遵守 `prefers-reduced-motion`。
 
-DeepSeek Harness 插件（bundle）：Host 端注册一条鉴权路由 `/api/session-cleanup`，浏览器端提供侧边栏入口和面板。
+DeepSeek Harness 插件（bundle）：Host 端注册一条鉴权路由 `/api/session-cleanup`，浏览器端提供侧边栏入口和面板。插件图标 `icon.png` 由 hfsy 生图生成，侧边栏入口把同一张图以 data URI 内联进客户端 bundle，不额外请求资源。
 
 ## 安装
 
