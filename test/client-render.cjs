@@ -82,7 +82,10 @@ function walk(node, visit) {
 
 function tags(tree) {
   const counts = {}
-  walk(tree, (node) => { counts[node.type] = (counts[node.type] || 0) + 1 })
+  walk(tree, (node) => {
+    const key = typeof node.type === 'function' ? 'fn:' + (node.type.name || 'anonymous') : String(node.type)
+    counts[key] = (counts[key] || 0) + 1
+  })
   return counts
 }
 
@@ -120,5 +123,7 @@ if (!json.includes('selected(1)')) throw new Error('selection count missing')
 if (!json.includes('2.4 MB')) throw new Error('size formatting missing')
 if (!json.includes('150k')) throw new Error('token formatting missing')
 if (!json.includes('badgeBlank')) throw new Error('blank badge missing')
+if (filledTags['fn:CheckIcon'] !== 4) throw new Error('expected 4 custom checkboxes, got ' + filledTags['fn:CheckIcon'])
+if (filledTags.section !== 4) throw new Error('expected 4 cards, got ' + filledTags.section)
 console.log('filled render ok:', JSON.stringify(filledTags))
 console.log('effects registered:', effects.length)

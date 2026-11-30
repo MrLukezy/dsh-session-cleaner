@@ -15,6 +15,16 @@ Stored DeepSeek Harness Sessions stay on disk after their conversation ends. Thi
 
 Rule settings, the chosen workspace, and the combine mode are remembered in the browser (`localStorage`).
 
+## Interface
+
+One stylesheet, no external assets, no icon files: the panel is drawn with the Harness design tokens plus a few local variables.
+
+- **Layout.** Eyebrow / large title / one-line description, then four glass cards (workspace, rules, schedule, sessions). Cards use `backdrop-filter`, a hairline border, a soft ambient shadow, and a 20 px radius; the page carries two very light radial washes that give the surface depth without a background image.
+- **Controls.** Rules are iOS-style switches with the value in a fixed column so the four numbers line up; combine mode and schedule mode are segmented controls with a sliding thumb; the selection checkbox is a custom box whose tick scales in; every input is a rounded pill that grows its focus ring instead of an outline.
+- **List.** Hairline separators, hover tint, and a selected row that gets an accent bar plus a tinted background. The selected-session bar floats above the page as a glass pill and springs up when the first row is checked.
+- **Feedback.** Confirmation is a blurred-backdrop sheet; operation results are a top-center toast that slides in and dismisses itself after seven seconds (errors stay until dismissed); the delete progress bar shimmers while it runs.
+- **Motion.** Card entrance (staggered), switch thumb, segmented thumb, checkbox pop, float bar, sheet, toast, hover lift, and button press all animate with one easing curve. `prefers-reduced-motion: reduce` turns every animation and transition off.
+
 ## Scheduled cleanup
 
 The panel offers an optional schedule that runs the same scope and rules without a browser:

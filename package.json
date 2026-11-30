@@ -1,6 +1,6 @@
 {
   "name": "dsh-session-cleaner",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "private": true,
   "type": "module",
   "description": "Browse stored DeepSeek Harness sessions per workspace and bulk-delete them by age, recency, or context size.",
@@ -34,3 +34,4 @@
     }
   }
 }
+
