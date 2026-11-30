@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Session cleanup",
+    "description": "Filter stored sessions by workspace, idle days, kept count, and context size, then delete the selected logs in one batch.",
+    "detail": "docs/DETAIL.md"
+  }
+}

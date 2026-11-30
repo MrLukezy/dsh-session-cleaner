@@ -1,0 +1,61 @@
+# Session cleanup
+
+Stored DeepSeek Harness Sessions stay on disk after their conversation ends. This bundle adds a **Session cleanup** panel to the sidebar that lists those Sessions, groups them by workspace, filters them with combinable rules, and deletes the selected ones in one batch.
+
+## What the panel does
+
+- **Workspace scope.** Choose one workspace or all workspaces. Rows show the workspace title, the last activity time, message count, highest context size, and the log size on disk.
+- **Rules.** Up to four rules can be enabled at once:
+  - older than *N* days of inactivity;
+  - keep only the newest *N* sessions (the rest match);
+  - context larger than *N* tokens;
+  - blank sessions only (never prompted).
+- **Combine mode.** `Match any rule` selects the union of the enabled rules, `Match every rule` selects their intersection. Matches are pre-checked, and every row can still be checked or unchecked by hand, so the final deletion set is a real multi-selection. Rule hits keep driving the selection while the statistics stream in; a manual check, uncheck, select-all, invert, or clear switches to manual selection until a rule or the workspace scope changes again.
+- **Batch delete.** A bar at the bottom of the panel shows the selected count and total size; the confirmation lists the first rows, names how many of them are in use, and warns that the action cannot be undone. Deletion runs one Session at a time, reports per-Session failures, and the table and totals update as it goes.
+
+Rule settings, the chosen workspace, and the combine mode are remembered in the browser (`localStorage`).
+
+## Scheduled cleanup
+
+The panel offers an optional schedule that runs the same scope and rules without a browser:
+
+- **every N days at HH:MM** — anchored to the day the schedule was armed, so `every 2 days at 03:30` stays at 03:30;
+- **every N hours** — anchored to the moment it was armed (or to the last fired slot).
+
+The Host stores the timing together with the current workspace/rules in `~/.dsh/storages/dsh-session-cleaner/schedule.json` (`DSH_HOME` is honoured), checks it every 20 seconds, and runs one pass when a slot has passed. Editing rules or scope in the panel updates the stored rules without resetting the cadence; changing the timing re-arms it from that moment. The panel shows the next run and the summary of the last one (deleted, failed, freed).
+
+A pass behaves exactly like a manual batch:
+
+- it scans the stored corpus, applies the stored scope and rules, and deletes only Sessions that are not live;
+- live Sessions are counted as skipped instead of failing the pass;
+- a failed delete is counted, and the pass continues;
+- the run is recorded in `lastRun`, and the schedule advances to the next slot.
+
+After a long pause (Host closed, machine asleep) only one catch-up pass runs for the newest missed slot, so a week of downtime does not replay a week of deletions. A pass can be in flight only once at a time; the interval never overlaps two runs.
+
+## Safety rules
+
+- A Session that is still open in the running Harness is refused (it is labeled 使用中 / In use). Restart the Harness and rescan to release it; a Session running a turn is refused until the turn stops. The confirmation dialog names how many selected rows are in use.
+- Only the artifact path the persistence backend reports is touched, and only when its directory contains nothing but `session.lock` and `*.jsonl` / `*.jsonl.zstd` logs.
+- The Session is detached from its Workspace record after the log is gone; a stale workspace account is pruned by the registry on its next mutation.
+- There is no undo. The log file is removed from disk.
+
+## How it reads data
+
+The scan lists stored Session headers plus the title hints the Session list already maintains, and reports file sizes from persistence metadata. Context size is the largest `inputTokens + outputTokens` a step actually reported, read from the Session log on the Host; the panel fills that column in a second pass, so the table appears before the statistics finish.
+
+## Limitations
+
+- Deletion is out-of-band storage maintenance: the persistence seam has no retention API, so this bundle removes the backend's own per-Session artifact directory directly.
+- The sidebar's session list keeps a deleted Session's row until the page reloads; the panel itself drops the row immediately.
+- Statistics are cached per Session revision; a Session that keeps running shows the values of the last scan.
+- Archived or pinned Session ids may linger in the workspace registry state until the registry next mutates; they no longer resolve to a Session.
+- The panel is available in the Web GUI (including Desktop). It does not add agent tools.
+
+## Verification
+
+`test/host-smoke.mjs` drives the Host route against temporary directories: scan, statistics, live refusal, stray-file refusal, two delete shapes (`session.v4.jsonl.zstd` and the older `session.jsonl.zstd`), and the schedule surface — defaults, `configure` round-trip, clamping, the stored document, and the slot math for both modes. `test/client-render.cjs` registers the browser bundle against a stand-in React and renders both the empty and the populated table.
+
+The deletion path was exercised on temporary storage, not on this installation's own Sessions, so a first real deletion is worth watching: the row disappears, the total shrinks, and the confirmation reports any Session that is refused.
+
+The scheduled pass was observed live: a schedule armed for one minute ahead fired within one interval, recorded `lastRun` (`scanned: 18, matched: 0, deleted: 0`), and advanced the next run to the following day; the stored document survived a Host restart. A scheduled pass that actually deletes has not been run against the real corpus — the first one should be watched the same way a manual batch is.
