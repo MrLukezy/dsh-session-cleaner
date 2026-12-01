@@ -51,6 +51,8 @@ const SCHEDULE_VERSION = 1
 const DEFAULT_SETTINGS = {
   scope: 'all',
   combine: 'any',
+  // Protected kinds are kept unless the panel asks for them explicitly.
+  include: { pinned: false, scheduled: false },
   rules: {
     age: { on: false, days: 30 },
     keep: { on: false, count: 20 },
@@ -78,9 +80,14 @@ function normalizeSettings(input, fallback = DEFAULT_SETTINGS) {
   const source = input !== null && typeof input === 'object' ? input : {}
   const rules = source.rules !== null && typeof source.rules === 'object' ? source.rules : {}
   const rule = key => (rules[key] !== null && typeof rules[key] === 'object' ? rules[key] : {})
+  const include = source.include !== null && typeof source.include === 'object' ? source.include : {}
   return {
     scope: typeof source.scope === 'string' ? source.scope : fallback.scope,
     combine: source.combine === 'all' ? 'all' : source.combine === 'any' ? 'any' : fallback.combine,
+    include: {
+      pinned: typeof include.pinned === 'boolean' ? include.pinned : fallback.include.pinned,
+      scheduled: typeof include.scheduled === 'boolean' ? include.scheduled : fallback.include.scheduled,
+    },
     rules: {
       age: { on: rule('age').on === true, days: clampInt(rule('age').days, 0, 3650, fallback.rules.age.days) },
       keep: { on: rule('keep').on === true, count: clampInt(rule('keep').count, 0, 100_000, fallback.rules.keep.count) },
@@ -230,6 +237,50 @@ function createCleaner(ctx) {
   /** @type {Map<string, object>} */
   const metricsCache = new Map()
 
+  /** Sessions the user pinned in the sidebar; the registry owns the order. */
+  function pinnedSessionIds() {
+    const ids = new Set()
+    const registry = ctx.get('workspaceRegistry')
+    const pinned = registry?.pinnedSessionIds
+    if (pinned === undefined || pinned === null) return ids
+    for (const id of Array.from(pinned)) {
+      if (typeof id === 'string') ids.add(id)
+    }
+    return ids
+  }
+
+  /**
+   * Sessions a Schedule task delivers to, or was created by one. The schedule
+   * service is optional: without it every Session counts as unbound.
+   */
+  async function scheduledSessionIds() {
+    const ids = new Set()
+    const service = ctx.get('schedule')
+    if (service === undefined || service === null) return ids
+    /** @type {unknown[]} */
+    let tasks = []
+    try {
+      if (typeof service.catalog === 'function') {
+        tasks = (await service.catalog()) ?? []
+      } else if (typeof service.list === 'function') {
+        const page = await service.list({ limit: 500, offset: 0 })
+        tasks = Array.isArray(page) ? page : page?.items ?? []
+      }
+    } catch {
+      // An unreadable task table must not block a scan.
+      return ids
+    }
+    for (const task of Array.isArray(tasks) ? tasks : []) {
+      const target = task?.target
+      if (target?.kind === 'session' && typeof target.sessionId === 'string') ids.add(target.sessionId)
+      if (typeof task?.lastDelivery?.targetSessionId === 'string') ids.add(task.lastDelivery.targetSessionId)
+      for (const id of Array.isArray(task?.involvedSessionIds) ? task.involvedSessionIds : []) {
+        if (typeof id === 'string') ids.add(id)
+      }
+    }
+    return ids
+  }
+
   /**
    * Cheap listing: headers, on-disk sizes, and the title/summary hints the
    * Session list already maintains. Never reads a log body.
@@ -245,6 +296,8 @@ function createCleaner(ctx) {
       }
     }
     const titleByPath = new Map(workspaces.map(entry => [entry.cwd.toLowerCase(), entry.title]))
+    const pinned = pinnedSessionIds()
+    const scheduled = await scheduledSessionIds()
 
     /** @type {Map<string, object>} */
     const listRows = new Map()
@@ -278,6 +331,8 @@ function createCleaner(ctx) {
         running: agent?.status === 'running',
         subagent: header.origin === 'subagent' || typeof header.parentSession === 'string',
         forked: header.isSeeded === true,
+        pinned: pinned.has(id),
+        scheduled: scheduled.has(id),
         title: title ?? null,
         sizeBytes: finite(snapshot.sizeBytes) ?? null,
         eventCount: finite(snapshot.eventCount) ?? null,
@@ -498,7 +553,11 @@ function createCleaner(ctx) {
     const active = ['age', 'keep', 'context', 'blank'].filter(key => settings.rules[key]?.on)
     if (active.length === 0) return []
     const scope = settings.scope
-    const scoped = scope === 'all' ? [...sessions] : sessions.filter(row => (row.cwd ?? '') === scope)
+    const include = settings.include ?? DEFAULT_SETTINGS.include
+    // Protected rows never enter the ranking: a kept Session neither consumes a
+    // "keep the newest N" slot nor gets selected by any other rule.
+    const scoped = (scope === 'all' ? [...sessions] : sessions.filter(row => (row.cwd ?? '') === scope))
+      .filter(row => !((include.pinned !== true && row.pinned === true) || (include.scheduled !== true && row.scheduled === true)))
     if (settings.rules.context.on) {
       await eachLimit(scoped, METRICS_CONCURRENCY, async (row) => {
         if (typeof row.tokens === 'number') return

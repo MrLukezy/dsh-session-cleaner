@@ -69,6 +69,13 @@ window.__ModuleLoader__.load({
       badgeBlank: '空白',
       badgeSubagent: '子代理',
       badgeForked: '分叉',
+      badgePinned: '置顶',
+      badgeScheduled: '定时',
+      protectLabel: '额外清理',
+      protectCount: '置顶 {pinned} 条 · 定时任务 {scheduled} 条',
+      protectHint: '默认保留，勾选后才会被规则清理。',
+      protectPinned: '置顶的会话',
+      protectScheduled: '定时任务的会话',
       metricsLoading: '正在统计上下文…',
       metricsIdle: '上下文统计未完成',
       noTitle: '未命名会话',
@@ -157,6 +164,13 @@ window.__ModuleLoader__.load({
       badgeBlank: 'Blank',
       badgeSubagent: 'Subagent',
       badgeForked: 'Forked',
+      badgePinned: 'Pinned',
+      badgeScheduled: 'Scheduled',
+      protectLabel: 'Also clean',
+      protectCount: '{pinned} pinned · {scheduled} scheduled',
+      protectHint: 'Kept by default; tick one to let the rules clean it.',
+      protectPinned: 'Pinned sessions',
+      protectScheduled: 'Scheduled-task sessions',
       metricsLoading: 'Reading context statistics…',
       metricsIdle: 'Context statistics incomplete',
       noTitle: 'Untitled session',
@@ -302,6 +316,7 @@ window.__ModuleLoader__.load({
       return {
         scope: 'all',
         combine: 'any',
+        include: { pinned: false, scheduled: false },
         rules: {
           age: { on: false, days: 30 },
           keep: { on: false, count: 20 },
@@ -321,6 +336,10 @@ window.__ModuleLoader__.load({
         return {
           scope: typeof saved.scope === 'string' ? saved.scope : base.scope,
           combine: saved.combine === 'all' ? 'all' : 'any',
+          include: {
+            pinned: saved.include?.pinned === true,
+            scheduled: saved.include?.scheduled === true,
+          },
           rules: {
             age: { on: Boolean(saved.rules?.age?.on), days: clamp(saved.rules?.age?.days, 30, 1, 3650) },
             keep: { on: Boolean(saved.rules?.keep?.on), count: clamp(saved.rules?.keep?.count, 20, 1, 100_000) },
@@ -579,6 +598,14 @@ window.__ModuleLoader__.load({
 }
 .sc-badge-run { border-color: transparent; background: color-mix(in srgb, #34c759 17%, transparent); color: color-mix(in srgb, #34c759 62%, var(--sc-ink)); }
 .sc-badge-warn { border-color: transparent; background: color-mix(in srgb, #ff9f0a 19%, transparent); color: color-mix(in srgb, #ff9f0a 58%, var(--sc-ink)); }
+.sc-badge-pin { border-color: transparent; background: color-mix(in srgb, var(--sc-accent) 14%, transparent); color: color-mix(in srgb, var(--sc-accent) 72%, var(--sc-ink)); }
+.sc-badge-sched { border-color: transparent; background: color-mix(in srgb, #7a5af8 15%, transparent); color: color-mix(in srgb, #7a5af8 66%, var(--sc-ink)); }
+
+/* ── protected kinds ────────────────────────────────────────────────── */
+.sc-protect { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--sc-hair); }
+.sc-protect-head { display: flex; align-items: baseline; gap: 10px; padding: 0 2px 2px; }
+.sc-protect-count { margin-left: auto; font-variant-numeric: tabular-nums; }
+.sc-protect-note { margin: 0 2px 6px; font-size: 12.2px; line-height: 1.6; color: var(--sc-ink-3); }
 
 /* ── empty / status ─────────────────────────────────────────────────── */
 .sc-empty { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 48px 18px; color: var(--sc-ink-3); font-size: 13px; }
@@ -741,6 +768,7 @@ window.__ModuleLoader__.load({
       const [scope, setScope] = useState(initialSettings.scope)
       const [rules, setRules] = useState(initialSettings.rules)
       const [combine, setCombine] = useState(initialSettings.combine)
+      const [include, setInclude] = useState(initialSettings.include)
       const [selected, setSelected] = useState(() => new Set())
       // Rule hits drive the selection until the user picks rows by hand.
       const [ruleDriven, setRuleDriven] = useState(true)
@@ -822,7 +850,7 @@ window.__ModuleLoader__.load({
 
       useEffect(() => {
         if (schedule === null) return undefined
-        const payload = { action: 'configure', settings: { scope, rules, combine }, schedule }
+        const payload = { action: 'configure', settings: { scope, rules, combine, include }, schedule }
         const signature = JSON.stringify(payload)
         if (configSignature.current === signature) return undefined
         const timer = setTimeout(() => {
@@ -838,15 +866,15 @@ window.__ModuleLoader__.load({
             .catch(() => { configSignature.current = '' })
         }, 500)
         return () => clearTimeout(timer)
-      }, [schedule, scope, rules, combine])
+      }, [schedule, scope, rules, combine, include])
 
       useEffect(() => {
         try {
-          window.localStorage.setItem(SETTINGS_KEY, JSON.stringify({ scope, rules, combine }))
+          window.localStorage.setItem(SETTINGS_KEY, JSON.stringify({ scope, rules, combine, include }))
         } catch {
           // A full or disabled storage must not break the panel.
         }
-      }, [scope, rules, combine])
+      }, [scope, rules, combine, include])
 
       useEffect(() => {
         if (!confirming) return undefined
@@ -881,11 +909,17 @@ window.__ModuleLoader__.load({
 
       const activeRules = ['age', 'keep', 'context', 'blank'].filter(key => rules[key].on)
 
+      // Pinned Sessions and Schedule-owned Sessions stay out of the rule result
+      // unless their toggle is on; they do not occupy a "keep the newest" slot.
+      const keptBack = (row) => (!include.pinned && row.pinned === true) || (!include.scheduled && row.scheduled === true)
+      const pinnedCount = rows.filter(row => row.pinned === true).length
+      const scheduledCount = rows.filter(row => row.scheduled === true).length
+
       const hits = useMemo(() => {
         const matched = new Map()
         if (activeRules.length === 0) return matched
         const now = Date.now()
-        const ranked = [...scoped].sort((left, right) => (right.updatedAt || 0) - (left.updatedAt || 0))
+        const ranked = [...scoped].filter(row => !keptBack(row)).sort((left, right) => (right.updatedAt || 0) - (left.updatedAt || 0))
         ranked.forEach((row, index) => {
           const reasons = []
           if (rules.age.on && typeof row.updatedAt === 'number' && now - row.updatedAt > rules.age.days * DAY_MS) reasons.push('age')
@@ -896,9 +930,9 @@ window.__ModuleLoader__.load({
           if (hit) matched.set(row.id, reasons)
         })
         return matched
-      }, [scoped, rules, combine])
+      }, [scoped, rules, combine, include])
 
-      const ruleSignature = JSON.stringify({ rules, combine, scope })
+      const ruleSignature = JSON.stringify({ rules, combine, scope, include })
 
       useEffect(() => { setRuleDriven(true) }, [ruleSignature])
 
@@ -1005,6 +1039,22 @@ window.__ModuleLoader__.load({
         h('div', { className: 'sc-toggle-label' }, body),
       )
 
+      const protectRow = (key, on, label) => h('div', {
+        key, className: 'sc-toggle-row', 'data-on': on ? 'true' : 'false',
+      },
+        h('label', { className: 'sc-switch' },
+          h('input', {
+            type: 'checkbox', checked: on,
+            'aria-label': label,
+            onChange: (event) => setInclude({ ...include, [key]: event.target.checked }),
+          }),
+          h('span', { className: 'sc-switch-track' }),
+        ),
+        h('div', { className: 'sc-toggle-label' },
+          h('span', { className: 'sc-field-text' }, label),
+        ),
+      )
+
       // Success notices fade out on their own; failures wait for the reader.
       useEffect(() => {
         if (notice === null || notice.kind === 'error') return undefined
@@ -1104,6 +1154,18 @@ return h('div', { className: 'sc-page' },
                 ),
                 ruleRow('blank', rules.blank.on,
                   h('span', { className: 'sc-field-text' }, t('ruleBlank')),
+                ),
+              ),
+
+              h('div', { className: 'sc-protect' },
+                h('div', { className: 'sc-protect-head' },
+                  h('span', { className: 'sc-hint' }, t('protectLabel')),
+                  h('span', { className: 'sc-hint sc-protect-count' }, t('protectCount', { pinned: pinnedCount, scheduled: scheduledCount })),
+                ),
+                h('p', { className: 'sc-protect-note' }, t('protectHint')),
+                h('div', { className: 'sc-rules' },
+                  protectRow('pinned', include.pinned, t('protectPinned')),
+                  protectRow('scheduled', include.scheduled, t('protectScheduled')),
                 ),
               ),
 
@@ -1323,6 +1385,8 @@ return h('div', { className: 'sc-page' },
                           h('div', { className: 'sc-badges' },
                             row.running && h('span', { className: 'sc-badge sc-badge-run' }, t('badgeRunning')),
                             !row.running && row.live && h('span', { className: 'sc-badge sc-badge-warn' }, t('badgeLive')),
+                            row.pinned && h('span', { className: 'sc-badge sc-badge-pin' }, t('badgePinned')),
+                            row.scheduled && h('span', { className: 'sc-badge sc-badge-sched' }, t('badgeScheduled')),
                             row.blank && h('span', { className: 'sc-badge' }, t('badgeBlank')),
                             row.subagent && h('span', { className: 'sc-badge sc-badge-warn' }, t('badgeSubagent')),
                             !row.blank && !row.running && !row.live && !row.subagent && row.forked && h('span', { className: 'sc-badge' }, t('badgeForked')),

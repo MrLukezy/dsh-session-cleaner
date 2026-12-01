@@ -5,7 +5,7 @@
  */
 import { mkdtemp, mkdir, writeFile, readFile, rm, readdir } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 
 const plugin = await import('../index.js')
 
@@ -88,7 +88,15 @@ const ctx = {
     }
     if (name === 'workspaceRegistry') {
       return {
+        pinnedSessionIds: ['session-cccc'],
         list: () => [{ path: 'D:\\demo', title: 'Demo', sessionIds: ['session-aaaa', 'session-bbbb', 'session-cccc'], detachSession: async () => {} }],
+      }
+    }
+    if (name === 'schedule') {
+      return {
+        async catalog() {
+          return [{ id: 'task-1', status: 'active', target: { kind: 'new' }, involvedSessionIds: ['session-bbbb'] }]
+        },
       }
     }
     if (name === 'agents') return { get: () => undefined }
@@ -114,6 +122,9 @@ const byId = new Map(scan.result.sessions.map(s => [s.id, s]))
 if (byId.get('session-aaaa')?.title !== 'Named session') throw new Error('title hint missing')
 if (byId.get('session-aaaa')?.updatedAt !== 9_000) throw new Error('updatedAt missing')
 if (scan.result.workspaces[0].title !== 'Demo') throw new Error('workspace title missing')
+if (byId.get('session-cccc')?.pinned !== true) throw new Error('pinned flag missing: ' + JSON.stringify(byId.get('session-cccc')))
+if (byId.get('session-bbbb')?.scheduled !== true) throw new Error('scheduled flag missing')
+if (byId.get('session-aaaa')?.pinned !== false || byId.get('session-aaaa')?.scheduled !== false) throw new Error('flags leak onto unrelated sessions')
 
 const metrics = await post({ action: 'metrics', ids: ['session-aaaa', 'session-cccc'] })
 if (metrics.result.metrics['session-aaaa'].tokens !== 1_200) throw new Error('token high-water mismatch: ' + JSON.stringify(metrics.result.metrics['session-aaaa']))
@@ -165,6 +176,61 @@ const stored = JSON.parse(await readFile(join(home, 'storages', 'dsh-session-cle
 if (stored.version !== 1) throw new Error('schedule document version missing')
 if (stored.schedule.mode !== 'days' || stored.schedule.days !== 1) throw new Error('schedule not persisted: ' + JSON.stringify(stored.schedule))
 if (stored.settings.rules.age.on !== true || stored.settings.rules.age.days !== 10) throw new Error('rules not persisted')
+if (fresh.result.settings.include.pinned !== false || fresh.result.settings.include.scheduled !== false) {
+  throw new Error('protected kinds must start kept: ' + JSON.stringify(fresh.result.settings.include))
+}
+
+// ---- protected kinds -----------------------------------------------------
+// A scheduled pass is the only path that applies the stored rules on the Host,
+// so it is also the honest way to prove the protection filter.
+
+const realSetInterval = globalThis.setInterval
+const timers = []
+globalThis.setInterval = (fn) => { timers.push(fn); return { unref() {} } }
+
+/**
+ * Store a due configuration, restart the cleaner against it, and run one pass.
+ * @param {{ pinned: boolean, scheduled: boolean }} include
+ */
+async function scheduledPass(include) {
+  const file = join(home, 'storages', 'dsh-session-cleaner', 'schedule.json')
+  await mkdir(dirname(file), { recursive: true })
+  await writeFile(file, JSON.stringify({
+    version: 1,
+    settings: { scope: 'all', combine: 'any', include, rules: { age: { on: true, days: 0 } } },
+    schedule: { enabled: true, mode: 'hours', hours: 1, days: 1, hour: 3, minute: 0 },
+    anchorAt: Date.now() - 2 * 3_600_000,
+    lastRun: null,
+  }), 'utf8')
+  timers.length = 0
+  plugin.apply(ctx)
+  await new Promise(resolve => setTimeout(resolve, 30))
+  // The interval callback fires `void tick()`, so wait for the recorded run.
+  timers[0]()
+  for (let attempt = 0; attempt < 80; attempt += 1) {
+    const state = await post({ action: 'state' })
+    if (state.result.lastRun !== null && state.result.lastRun !== undefined) return state.result.lastRun
+    await new Promise(resolve => setTimeout(resolve, 50))
+  }
+  throw new Error('scheduled pass never recorded a run')
+}
+
+try {
+  const keptBoth = await scheduledPass({ pinned: false, scheduled: false })
+  if (keptBoth.matched !== 0) throw new Error('protected sessions entered the rule result: ' + JSON.stringify(keptBoth))
+
+  const pinnedAllowed = await scheduledPass({ pinned: true, scheduled: false })
+  if (pinnedAllowed.matched !== 1) throw new Error('pinned toggle did not admit the pinned session: ' + JSON.stringify(pinnedAllowed))
+  if (pinnedAllowed.failed !== 1 || pinnedAllowed.deleted !== 0) throw new Error('stray-file refusal lost: ' + JSON.stringify(pinnedAllowed))
+
+  const scheduledAllowed = await scheduledPass({ pinned: false, scheduled: true })
+  if (scheduledAllowed.matched !== 1 || scheduledAllowed.skipped !== 1) {
+    throw new Error('scheduled toggle did not admit the task session: ' + JSON.stringify(scheduledAllowed))
+  }
+  if (scheduledAllowed.deleted !== 0) throw new Error('a live session was deleted: ' + JSON.stringify(scheduledAllowed))
+} finally {
+  globalThis.setInterval = realSetInterval
+}
 
 const { nextSlotAfter, nextSlotAfterNow } = plugin
 const base = new Date(2026, 10, 30, 11, 0, 0).getTime()

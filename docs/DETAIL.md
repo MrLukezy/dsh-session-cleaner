@@ -25,6 +25,17 @@ One stylesheet, no external assets, no icon files: the panel is drawn with the H
 - **Feedback.** Confirmation is a blurred-backdrop sheet; operation results are a top-center toast that slides in and dismisses itself after seven seconds (errors stay until dismissed); the delete progress bar shimmers while it runs.
 - **Motion.** Card entrance (staggered), switch thumb, segmented thumb, checkbox pop, float bar, sheet, toast, hover lift, and button press all animate with one easing curve. `prefers-reduced-motion: reduce` turns every animation and transition off.
 
+## Protected sessions
+
+Two kinds of Session outlive a rule match by default:
+
+- **pinned** — ids in `workspaceRegistry.pinnedSessionIds`, the registry-global pin set the sidebar reorders;
+- **scheduled** — Session ids a Schedule task mentions: its `target.sessionId`, its `involvedSessionIds`, or the target of its last delivery. The `schedule` service is optional; without it nothing is marked scheduled.
+
+`settings.include.pinned` and `settings.include.scheduled` default to `false`, so both kinds are dropped before the rules run, not after: a kept Session neither matches an age/blank/context rule nor consumes one of the "keep the newest N" slots. Ticking a toggle admits that kind again, in the panel and in scheduled passes alike, because both read the same stored settings.
+
+The scan reports the two flags per row, which the table renders as `置顶` / `定时` badges.
+
 ## Scheduled cleanup
 
 The panel offers an optional schedule that runs the same scope and rules without a browser:
@@ -64,7 +75,7 @@ The scan lists stored Session headers plus the title hints the Session list alre
 
 ## Verification
 
-`test/host-smoke.mjs` drives the Host route against temporary directories: scan, statistics, live refusal, stray-file refusal, two delete shapes (`session.v4.jsonl.zstd` and the older `session.jsonl.zstd`), and the schedule surface — defaults, `configure` round-trip, clamping, the stored document, and the slot math for both modes. `test/client-render.cjs` registers the browser bundle against a stand-in React and renders both the empty and the populated table.
+`test/host-smoke.mjs` drives the Host route against temporary directories: scan, statistics, live refusal, stray-file refusal, two delete shapes (`session.v4.jsonl.zstd` and the older `session.jsonl.zstd`), the schedule surface — defaults, `configure` round-trip, clamping, the stored document, and the slot math for both modes — and the protection filter, exercised through real scheduled passes (kept by default, admitted by each toggle). `test/client-render.cjs` registers the browser bundle against a stand-in React and renders the empty table, the populated table, and a pinned/scheduled pair that the rules must skip.
 
 The deletion path was exercised on temporary storage, not on this installation's own Sessions, so a first real deletion is worth watching: the row disappears, the total shrinks, and the confirmation reports any Session that is refused.
 

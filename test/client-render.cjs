@@ -125,5 +125,39 @@ if (!json.includes('150k')) throw new Error('token formatting missing')
 if (!json.includes('badgeBlank')) throw new Error('blank badge missing')
 if (filledTags['fn:CheckIcon'] !== 4) throw new Error('expected 4 custom checkboxes, got ' + filledTags['fn:CheckIcon'])
 if (filledTags.section !== 4) throw new Error('expected 4 cards, got ' + filledTags.section)
+if (!json.includes('protectPinned') || !json.includes('protectScheduled')) throw new Error('protection toggles missing')
+
+function byClass(tree, name) {
+  const hits = []
+  walk(tree, (node) => { if (node.props && node.props.className === name) hits.push(node) })
+  return hits
+}
+
+// 4 rule switches + 2 protection switches + the schedule switch
+if (byClass(filled, 'sc-switch').length !== 7) throw new Error('expected 7 switches, got ' + byClass(filled, 'sc-switch').length)
+if (byClass(filled, 'sc-protect').length !== 1) throw new Error('protection block missing')
+
+// A pinned row and a schedule-owned row are kept until their toggle is on.
+const guardedSessions = sessions.map((row, index) => (
+  index === 0 ? { ...row, pinned: true } : index === 1 ? { ...row, scheduled: true } : { ...row, pinned: false, scheduled: false }
+))
+states[2] = guardedSessions
+const guarded = render({ t })
+const guardedJson = JSON.stringify(guarded)
+if (!guardedJson.includes('badgePinned')) throw new Error('pinned badge missing')
+if (!guardedJson.includes('badgeScheduled')) throw new Error('scheduled badge missing')
+if (!guardedJson.includes('hitCount(0)')) throw new Error('a protected row was matched: ' + (guardedJson.match(/hitCount\([^)]*\)/g) || []))
+for (const effect of effects.splice(0)) effect()
+if (byClass(render({ t }), 'sc-sel').length !== 0) throw new Error('a protected row was selected')
+
+// Turning on the pinned toggle admits it again.
+states[6] = { pinned: true, scheduled: false }
+const allowed = render({ t })
+if (!JSON.stringify(allowed).includes('hitCount(1)')) {
+  throw new Error('pinned toggle did not admit the pinned row: ' + (JSON.stringify(allowed).match(/hitCount\([^)]*\)/g) || []))
+}
+for (const effect of effects.splice(0)) effect()
+if (byClass(render({ t }), 'sc-sel').length !== 1) throw new Error('pinned row not selected after enabling its toggle')
+console.log('protection render ok')
 console.log('filled render ok:', JSON.stringify(filledTags))
 console.log('effects registered:', effects.length)
