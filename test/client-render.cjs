@@ -159,5 +159,55 @@ if (!JSON.stringify(allowed).includes('hitCount(1)')) {
 for (const effect of effects.splice(0)) effect()
 if (byClass(render({ t }), 'sc-sel').length !== 1) throw new Error('pinned row not selected after enabling its toggle')
 console.log('protection render ok')
+
+// ── 分组 / 筛选 / 排序 / 未分组工作区 / 单条删除 ──────────────────────────
+// Hook order: 16 single, 17 groupBy, 18 sortKey, 19 sortAsc, 20 flags.
+const mixed = [
+  ...sessions,
+  {
+    ...sessions[2], id: 'session-4444', cwd: 'D:\\other', workspace: null, blank: false,
+    title: 'Loose session', updatedAt: Date.now() - 5 * 86400000, sizeBytes: 1_000, tokens: 2_000,
+  },
+]
+states[2] = mixed
+states[4] = {
+  age: { on: false, days: 30 },
+  keep: { on: false, count: 20 },
+  context: { on: false, tokens: 100_000 },
+  blank: { on: false },
+}
+states[6] = { pinned: false, scheduled: false }
+states[20] = []
+states[17] = 'workspace'
+
+const grouped = render({ t })
+const groupedJson = JSON.stringify(grouped)
+const groupRows = byClass(grouped, 'sc-group-row').length
+if (groupRows !== 2) throw new Error('expected 2 workspace groups (Demo + 未分组), got ' + groupRows)
+if (!groupedJson.includes('ungrouped')) throw new Error('ungrouped workspace label missing')
+if (!groupedJson.includes('D:\\\\other')) throw new Error('ungrouped bucket did not keep its cwd for the tooltip')
+if (byClass(grouped, 'sc-row-btn').length !== 4) throw new Error('per-row delete button missing')
+
+// 空白 chip: one row left, and the ungrouped row is filtered out.
+states[17] = 'none'
+states[20] = ['blank']
+const onlyBlank = JSON.stringify(render({ t }))
+if (!onlyBlank.includes('session-3333')) throw new Error('blank chip dropped the blank row')
+if (onlyBlank.includes('session-4444')) throw new Error('blank chip kept a non-blank row')
+
+// 排序：大小降序时 2.5 MB 的那条排最前。
+states[20] = []
+states[18] = 'size'
+const bySize = JSON.stringify(render({ t }))
+if (bySize.indexOf('session-1111') > bySize.indexOf('session-4444')) throw new Error('size sort order is wrong')
+
+// 升序翻转
+states[19] = true
+const ascending = JSON.stringify(render({ t }))
+if (ascending.indexOf('session-1111') < ascending.indexOf('session-4444')) throw new Error('ascending toggle had no effect')
+states[19] = false
+states[18] = 'updated'
+console.log('grouping / filtering / sorting render ok')
+
 console.log('filled render ok:', JSON.stringify(filledTags))
 console.log('effects registered:', effects.length)

@@ -4,7 +4,14 @@ Stored DeepSeek Harness Sessions stay on disk after their conversation ends. Thi
 
 ## What the panel does
 
-- **Workspace scope.** Choose one workspace or all workspaces. Rows show the workspace title, the last activity time, message count, highest context size, and the log size on disk.
+- **Workspace scope.** Choose one workspace or all workspaces. Rows show the workspace title, the last activity time, message count, highest context size, and the log size on disk. Directories that are not registered workspaces are still selectable: they get their own entry labelled `未分组 · <folder>` (and the card reports how many such folders and Sessions exist).
+- **List controls.** The table has three independent controls that only change what is displayed:
+  - **filter chips** — `规则命中 / 置顶 / 定时任务 / 空白 / 使用中 / 未分组`, multi-select and intersected, plus `全部` to clear them. They combine with the search box (title, path, workspace title);
+  - **grouping** — none, by workspace (each cwd is a group, unregistered ones are `未分组 · <folder>`), or by status (in use → pinned → scheduled → blank → other);
+  - **sorting** — last activity, created, size, messages, context, or title, with a direction toggle.
+
+  None of the three change the rule result: hits are still computed over the workspace scope plus the search box. Select-all and invert act on the rows that survive the filters. Clicking a row's workspace name is a shortcut for switching the workspace dropdown to that cwd.
+- **Single-row delete.** Each row carries a delete button that opens the same confirmation sheet for that one Session; it shares the per-row execution and failure reporting with the batch path.
 - **Rules.** Up to four rules can be enabled at once:
   - older than *N* days of inactivity;
   - keep only the newest *N* sessions (the rest match);
@@ -21,7 +28,7 @@ One stylesheet, no external assets, no icon files: the panel is drawn with the H
 
 - **Layout.** Eyebrow / large title / one-line description, then four glass cards (workspace, rules, schedule, sessions). Cards use `backdrop-filter`, a hairline border, a soft ambient shadow, and a 20 px radius; the page carries two very light radial washes that give the surface depth without a background image.
 - **Controls.** Rules are iOS-style switches with the value in a fixed column so the four numbers line up; combine mode and schedule mode are segmented controls with a sliding thumb; the selection checkbox is a custom box whose tick scales in; every input is a rounded pill that grows its focus ring instead of an outline.
-- **List.** Hairline separators, hover tint, and a selected row that gets an accent bar plus a tinted background. The selected-session bar floats above the page as a glass pill and springs up when the first row is checked.
+- **List.** Hairline separators, hover tint, and a selected row that gets an accent bar plus a tinted background. Filter chips are pills with an accent-tinted on state; group headers are short, letter-spaced rows carrying the group's count and size; the per-row delete button sits at the far right and darkens on hover. The selected-session bar floats above the page as a glass pill and springs up when the first row is checked.
 - **Feedback.** Confirmation is a blurred-backdrop sheet; operation results are a top-center toast that slides in and dismisses itself after seven seconds (errors stay until dismissed); the delete progress bar shimmers while it runs.
 - **Motion.** Card entrance (staggered), switch thumb, segmented thumb, checkbox pop, float bar, sheet, toast, hover lift, and button press all animate with one easing curve. `prefers-reduced-motion: reduce` turns every animation and transition off.
 
@@ -75,7 +82,7 @@ The scan lists stored Session headers plus the title hints the Session list alre
 
 ## Verification
 
-`test/host-smoke.mjs` drives the Host route against temporary directories: scan, statistics, live refusal, stray-file refusal, two delete shapes (`session.v4.jsonl.zstd` and the older `session.jsonl.zstd`), the schedule surface — defaults, `configure` round-trip, clamping, the stored document, and the slot math for both modes — and the protection filter, exercised through real scheduled passes (kept by default, admitted by each toggle). `test/client-render.cjs` registers the browser bundle against a stand-in React and renders the empty table, the populated table, and a pinned/scheduled pair that the rules must skip.
+`test/host-smoke.mjs` drives the Host route against temporary directories: scan, statistics, live refusal, stray-file refusal, two delete shapes (`session.v4.jsonl.zstd` and the older `session.jsonl.zstd`), the schedule surface — defaults, `configure` round-trip, clamping, the stored document, and the slot math for both modes — and the protection filter, exercised through real scheduled passes (kept by default, admitted by each toggle). `test/client-render.cjs` registers the browser bundle against a stand-in React and renders the empty table, the populated table, a pinned/scheduled pair that the rules must skip, and the list controls: workspace grouping (including an unregistered cwd), the blank chip, and both sort directions.
 
 The deletion path was exercised on temporary storage, not on this installation's own Sessions, so a first real deletion is worth watching: the row disappears, the total shrinks, and the confirmation reports any Session that is refused.
 

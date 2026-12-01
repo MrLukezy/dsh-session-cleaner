@@ -54,6 +54,33 @@ window.__ModuleLoader__.load({
       selected: '已选 {count} 条',
       selectedSize: '约 {size}',
       deleteSelected: '删除所选',
+      deleteOne: '删除这一条',
+      confirmOne: '确认删除这条会话',
+      ungrouped: '未分组',
+      ungroupedHint: '未分组 {dirs} 个目录 · {sessions} 条',
+      groupAll: '全部',
+      groupBy: '分组',
+      groupNone: '不分组',
+      groupWorkspace: '按工作区',
+      groupStatus: '按状态',
+      sortBy: '排序',
+      sortUpdated: '最后活动',
+      sortCreated: '创建时间',
+      sortSize: '大小',
+      sortMessages: '消息数',
+      sortContext: '上下文',
+      sortTitle: '标题',
+      sortAsc: '升序',
+      sortDesc: '降序',
+      filterBy: '筛选',
+      filterHit: '规则命中',
+      filterPinned: '置顶',
+      filterScheduled: '定时任务',
+      filterBlank: '空白',
+      filterLive: '使用中',
+      filterUngrouped: '未分组',
+      showing: '显示 {shown} / 共 {total} 条',
+      groupCount: '{count} 条 · {size}',
       deleting: '正在删除 {done} / {total}…',
       emptyAll: '当前范围内没有已存储的会话。',
       emptyFiltered: '没有匹配搜索条件的会话。',
@@ -149,6 +176,33 @@ window.__ModuleLoader__.load({
       selected: '{count} selected',
       selectedSize: 'about {size}',
       deleteSelected: 'Delete selected',
+      deleteOne: 'Delete this session',
+      confirmOne: 'Delete this session?',
+      ungrouped: 'Ungrouped',
+      ungroupedHint: '{dirs} ungrouped folders · {sessions} sessions',
+      groupAll: 'All',
+      groupBy: 'Group',
+      groupNone: 'No grouping',
+      groupWorkspace: 'By workspace',
+      groupStatus: 'By status',
+      sortBy: 'Sort',
+      sortUpdated: 'Last activity',
+      sortCreated: 'Created',
+      sortSize: 'Size',
+      sortMessages: 'Messages',
+      sortContext: 'Context',
+      sortTitle: 'Title',
+      sortAsc: 'Ascending',
+      sortDesc: 'Descending',
+      filterBy: 'Filter',
+      filterHit: 'Rule hit',
+      filterPinned: 'Pinned',
+      filterScheduled: 'Scheduled',
+      filterBlank: 'Blank',
+      filterLive: 'In use',
+      filterUngrouped: 'Ungrouped',
+      showing: 'Showing {shown} of {total}',
+      groupCount: '{count} · {size}',
       deleting: 'Deleting {done} / {total}…',
       emptyAll: 'No stored sessions in this range.',
       emptyFiltered: 'No session matches the search.',
@@ -601,6 +655,54 @@ window.__ModuleLoader__.load({
 .sc-badge-pin { border-color: transparent; background: color-mix(in srgb, var(--sc-accent) 14%, transparent); color: color-mix(in srgb, var(--sc-accent) 72%, var(--sc-ink)); }
 .sc-badge-sched { border-color: transparent; background: color-mix(in srgb, #7a5af8 15%, transparent); color: color-mix(in srgb, #7a5af8 66%, var(--sc-ink)); }
 
+/* ── list controls: filter chips, grouping, sorting, row actions ─────── */
+.sc-filters { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 0 0 12px; }
+.sc-chips { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.sc-chip {
+  font: inherit; font-size: 12.2px; font-weight: 550; line-height: 1.5; padding: 6px 11px; border-radius: 999px; cursor: pointer;
+  color: var(--sc-ink-2); border: 1px solid color-mix(in srgb, var(--sc-hair) 90%, transparent);
+  background: color-mix(in srgb, var(--dsw-alias-bg-base) 55%, transparent);
+  transition: background .2s, color .2s, border-color .2s, transform .18s var(--sc-ease);
+}
+.sc-chip:hover { color: var(--sc-ink); border-color: color-mix(in srgb, var(--sc-accent) 40%, var(--sc-hair)); }
+.sc-chip:active { transform: scale(.96); }
+.sc-chip:focus-visible { outline: 2px solid var(--sc-accent); outline-offset: 1px; }
+.sc-chip[data-on="true"] {
+  border-color: transparent; color: color-mix(in srgb, var(--sc-accent) 78%, var(--sc-ink));
+  background: color-mix(in srgb, var(--sc-accent) 14%, transparent);
+}
+.sc-control { display: inline-flex; align-items: center; gap: 6px; font-size: 12.2px; color: var(--sc-ink-3); white-space: nowrap; }
+.sc-select-sm { padding: 6px 30px 6px 11px; border-radius: 10px; font-size: 12.4px; background-position: right 11px center; }
+.sc-dir {
+  display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; padding: 0;
+  border-radius: 10px; border: 1px solid var(--sc-hair); color: var(--sc-ink-2); cursor: pointer;
+  background: color-mix(in srgb, var(--dsw-alias-bg-base) 72%, transparent);
+  transition: background .2s, color .2s, transform .18s var(--sc-ease);
+}
+.sc-dir:hover { color: var(--sc-ink); border-color: color-mix(in srgb, var(--sc-accent) 40%, var(--sc-hair)); }
+.sc-dir:active { transform: scale(.94); }
+.sc-group-row td {
+  padding: 8px 14px; font-size: 11.4px; font-weight: 620; letter-spacing: .04em; color: var(--sc-ink-2);
+  background: color-mix(in srgb, var(--dsw-alias-bg-layer-2) 58%, transparent);
+  border-bottom: 1px solid color-mix(in srgb, var(--sc-hair) 70%, transparent);
+}
+.sc-group-row .sc-hint { margin-left: 8px; font-weight: 500; letter-spacing: 0; }
+.sc-cell-actions { width: 46px; text-align: right; }
+.sc-row-btn {
+  display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; padding: 0;
+  border: 0; border-radius: 8px; background: transparent; color: var(--sc-ink-3); cursor: pointer;
+  opacity: .55; transition: opacity .18s, background .2s, color .2s, transform .18s var(--sc-ease);
+}
+.sc-table tbody tr:hover .sc-row-btn, .sc-row-btn:focus-visible { opacity: 1; }
+.sc-row-btn:hover { opacity: 1; }
+.sc-row-btn:hover { color: #d70015; background: color-mix(in srgb, #ff3b30 12%, transparent); }
+.sc-row-btn:active { transform: scale(.9); }
+.sc-ws-link {
+  font: inherit; padding: 0; border: 0; background: none; color: var(--sc-ink-2); cursor: pointer; border-radius: 6px;
+  text-align: left; transition: color .2s;
+}
+.sc-ws-link:hover { color: var(--sc-accent); text-decoration: underline; text-underline-offset: 2px; }
+
 /* ── protected kinds ────────────────────────────────────────────────── */
 .sc-protect { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--sc-hair); }
 .sc-protect-head { display: flex; align-items: baseline; gap: 10px; padding: 0 2px 2px; }
@@ -779,6 +881,12 @@ window.__ModuleLoader__.load({
       const [notice, setNotice] = useState(null)
       const [schedule, setSchedule] = useState(null)
       const [hostInfo, setHostInfo] = useState({ nextRunAt: null, lastRun: null, serverTime: null })
+      // One-row delete target; the multi-select path keeps using `confirming`.
+      const [single, setSingle] = useState(null)
+      const [groupBy, setGroupBy] = useState('none')
+      const [sortKey, setSortKey] = useState('updated')
+      const [sortAsc, setSortAsc] = useState(false)
+      const [flags, setFlags] = useState([])
       const scanToken = useRef(0)
       const cancelRef = useRef(null)
       const configSignature = useRef('')
@@ -877,12 +985,16 @@ window.__ModuleLoader__.load({
       }, [scope, rules, combine, include])
 
       useEffect(() => {
-        if (!confirming) return undefined
-        const onKey = (event) => { if (event.key === 'Escape') setConfirming(false) }
+        if (!confirming && single === null) return undefined
+        const onKey = (event) => {
+          if (event.key !== 'Escape') return
+          setConfirming(false)
+          setSingle(null)
+        }
         window.addEventListener('keydown', onKey)
         if (cancelRef.current) cancelRef.current.focus()
         return () => { window.removeEventListener('keydown', onKey) }
-      }, [confirming])
+      }, [confirming, single])
 
       const workspaces = useMemo(() => {
         const byCwd = new Map()
@@ -894,7 +1006,11 @@ window.__ModuleLoader__.load({
           if (!entry.title && row.workspace) entry.title = row.workspace
           byCwd.set(key, entry)
         }
-        return [...byCwd.values()].sort((left, right) => right.count - left.count)
+        // Sessions whose cwd is not a registered workspace still get their own
+        // bucket: they are what the "未分组" label and the workspace column show.
+        return [...byCwd.values()]
+          .map(entry => ({ ...entry, registered: typeof entry.title === 'string' && entry.title.length > 0 }))
+          .sort((left, right) => right.count - left.count || String(left.key).localeCompare(String(right.key)))
       }, [rows])
 
       const scoped = useMemo(() => {
@@ -932,6 +1048,73 @@ window.__ModuleLoader__.load({
         return matched
       }, [scoped, rules, combine, include])
 
+      // ── filter chips、排序、分组 ────────────────────────────────────────
+      // Chips narrow what the table shows; they never change the rule result
+      // above it (that stays keyed to the workspace + search scope).
+      const matchesFlag = (row, key) => {
+        if (key === 'hit') return hits.has(row.id)
+        if (key === 'pinned') return row.pinned === true
+        if (key === 'scheduled') return row.scheduled === true
+        if (key === 'blank') return row.blank === true
+        if (key === 'live') return row.live === true || row.running === true
+        return !row.workspace
+      }
+
+      const visible = useMemo(() => {
+        const filtered = flags.length === 0 ? scoped : scoped.filter(row => flags.every(key => matchesFlag(row, key)))
+        const valueOf = (row) => {
+          if (sortKey === 'created') return row.createdAt || 0
+          if (sortKey === 'size') return typeof row.sizeBytes === 'number' ? row.sizeBytes : -1
+          if (sortKey === 'messages') return typeof row.messages === 'number' ? row.messages : -1
+          if (sortKey === 'context') return typeof row.tokens === 'number' ? row.tokens : -1
+          if (sortKey === 'title') return (row.title || '').toLowerCase()
+          return row.updatedAt || row.createdAt || 0
+        }
+        const direction = sortAsc ? 1 : -1
+        return [...filtered].sort((left, right) => {
+          const a = valueOf(left)
+          const b = valueOf(right)
+          if (typeof a === 'string' || typeof b === 'string') return direction * String(a).localeCompare(String(b), 'zh')
+          if (a === b) return 0
+          return direction * (a > b ? 1 : -1)
+        })
+      }, [scoped, flags, hits, sortKey, sortAsc])
+
+      const groups = useMemo(() => {
+        if (groupBy === 'none') return [{ key: 'all', title: null, rows: visible }]
+        const bucket = new Map()
+        for (const row of visible) {
+          const key = groupBy === 'workspace'
+            ? (row.cwd || '')
+            : row.running || row.live ? 'live' : row.pinned ? 'pinned' : row.scheduled ? 'scheduled' : row.blank ? 'blank' : 'normal'
+          const entry = bucket.get(key) || { key, rows: [] }
+          entry.rows.push(row)
+          bucket.set(key, entry)
+        }
+        const statusTitle = {
+          live: t('filterLive'), pinned: t('filterPinned'), scheduled: t('filterScheduled'),
+          blank: t('filterBlank'), normal: t('groupAll'),
+        }
+        const statusOrder = ['live', 'pinned', 'scheduled', 'blank', 'normal']
+        const buckets = [...bucket.values()]
+        if (groupBy === 'status') {
+          buckets.sort((left, right) => statusOrder.indexOf(left.key) - statusOrder.indexOf(right.key))
+        }
+        return buckets.map((entry) => {
+          let title
+          if (groupBy === 'workspace') {
+            const known = workspaces.find(item => item.key === entry.key)
+            if (entry.key === '') title = t('noWorkspace')
+            else if (known && known.title) title = known.title
+            else title = t('ungrouped') + ' · ' + (basename(entry.key) || entry.key)
+          } else {
+            title = statusTitle[entry.key] || entry.key
+          }
+          const bytesTotal = entry.rows.reduce((sum, row) => sum + (typeof row.sizeBytes === 'number' ? row.sizeBytes : 0), 0)
+          return { ...entry, title, bytesTotal }
+        })
+      }, [visible, groupBy, workspaces, t])
+
       const ruleSignature = JSON.stringify({ rules, combine, scope, include })
 
       useEffect(() => { setRuleDriven(true) }, [ruleSignature])
@@ -943,7 +1126,11 @@ window.__ModuleLoader__.load({
 
       const selectedRows = useMemo(() => rows.filter(row => selected.has(row.id)), [rows, selected])
       const selectedBytes = selectedRows.reduce((sum, row) => sum + (typeof row.sizeBytes === 'number' ? row.sizeBytes : 0), 0)
-      const allSelected = scoped.length > 0 && scoped.every(row => selected.has(row.id))
+      // The confirm sheet serves both paths: one row from the table button, or
+      // everything currently checked.
+      const sheetRows = single !== null ? [single] : selectedRows
+      const sheetBytes = sheetRows.reduce((sum, row) => sum + (typeof row.sizeBytes === 'number' ? row.sizeBytes : 0), 0)
+      const allSelected = visible.length > 0 && visible.every(row => selected.has(row.id))
 
       function setRule(key, patch) {
         setRules(previous => ({ ...previous, [key]: { ...previous[key], ...patch } }))
@@ -964,9 +1151,9 @@ window.__ModuleLoader__.load({
         setSelected(previous => {
           const next = new Set(previous)
           if (allSelected) {
-            for (const row of scoped) next.delete(row.id)
+            for (const row of visible) next.delete(row.id)
           } else {
-            for (const row of scoped) next.add(row.id)
+            for (const row of visible) next.add(row.id)
           }
           return next
         })
@@ -976,7 +1163,7 @@ window.__ModuleLoader__.load({
         setRuleDriven(false)
         setSelected((previous) => {
           const next = new Set(previous)
-          for (const row of scoped) {
+          for (const row of visible) {
             if (next.has(row.id)) next.delete(row.id)
             else next.add(row.id)
           }
@@ -984,10 +1171,10 @@ window.__ModuleLoader__.load({
         })
       }
 
-      async function removeSelected() {
-        const targets = selectedRows
+      async function removeRows(targets) {
         if (targets.length === 0) return
         setConfirming(false)
+        setSingle(null)
         setBusy({ done: 0, total: targets.length })
         const failed = new Map()
         for (const row of targets) {
@@ -1006,7 +1193,11 @@ window.__ModuleLoader__.load({
         const freed = removed.reduce((sum, row) => sum + (typeof row.sizeBytes === 'number' ? row.sizeBytes : 0), 0)
         setRows(previous => previous.filter(row => !removedIds.has(row.id)))
         setRuleDriven(false)
-        setSelected(new Set())
+        setSelected((previous) => {
+          const next = new Set(previous)
+          for (const id of removedIds) next.delete(id)
+          return next
+        })
         setNotice({
           kind: failed.size > 0 ? 'warn' : 'ok',
           text: failed.size > 0
@@ -1016,14 +1207,68 @@ window.__ModuleLoader__.load({
         })
       }
 
-      const scopeTitle = (key) => {
-        const entry = workspaces.find(item => item.key === key)
-        if (!entry) return t('noWorkspace')
-        return entry.title || basename(key) || t('noWorkspace')
+      const workspaceLabel = (entry) => {
+        if (!entry || entry.key === '') return t('noWorkspace')
+        if (entry.registered && entry.title) return entry.title
+        return t('ungrouped') + ' · ' + (basename(entry.key) || entry.key)
       }
 
       const scanning = scan.status === 'scanning'
       const ruleProgress = metrics === 'loading'
+
+      // One table row; the workspace cell doubles as a shortcut filter and the
+      // trailing button deletes just this session (the bulk path stays below).
+      const rowNode = (row) => h('tr', {
+        key: row.id,
+        className: selected.has(row.id) ? 'sc-sel' : undefined,
+      },
+        h('td', { className: 'sc-cell-check' },
+          h('label', { className: 'sc-check' },
+            h('input', {
+              type: 'checkbox', checked: selected.has(row.id),
+              'aria-label': row.title || row.id,
+              onChange: () => toggleRow(row.id),
+            }),
+            h('span', { className: 'sc-check-box' }, h(CheckIcon, null)),
+          ),
+        ),
+        h('td', { className: 'sc-cell-title' },
+          h('div', { className: 'sc-session-title', title: row.title || row.id }, row.title || t('noTitle')),
+          h('div', { className: 'sc-session-id' }, row.id.replace(/^session-/, '').slice(0, 8)),
+        ),
+        h('td', null,
+          h('button', {
+            type: 'button', className: 'sc-ws-link sc-nowrap',
+            title: row.cwd || t('noWorkspace'),
+            onClick: () => setScope(row.cwd || ''),
+          }, row.workspace || (row.cwd ? t('ungrouped') + ' · ' + basename(row.cwd) : t('noWorkspace'))),
+        ),
+        h('td', null,
+          h('div', { className: 'sc-nowrap' }, when(row.updatedAt || row.createdAt)),
+          h('div', { className: 'sc-hint' }, age(row.updatedAt || row.createdAt)),
+        ),
+        h('td', { className: 'sc-nums' }, count(row.messages)),
+        h('td', { className: 'sc-nums' }, tokens(row.tokens)),
+        h('td', { className: 'sc-nums' }, bytes(row.sizeBytes)),
+        h('td', null,
+          h('div', { className: 'sc-badges' },
+            row.running && h('span', { className: 'sc-badge sc-badge-run' }, t('badgeRunning')),
+            !row.running && row.live && h('span', { className: 'sc-badge sc-badge-warn' }, t('badgeLive')),
+            row.pinned && h('span', { className: 'sc-badge sc-badge-pin' }, t('badgePinned')),
+            row.scheduled && h('span', { className: 'sc-badge sc-badge-sched' }, t('badgeScheduled')),
+            row.blank && h('span', { className: 'sc-badge' }, t('badgeBlank')),
+            row.subagent && h('span', { className: 'sc-badge sc-badge-warn' }, t('badgeSubagent')),
+            !row.blank && !row.running && !row.live && !row.subagent && row.forked && h('span', { className: 'sc-badge' }, t('badgeForked')),
+          ),
+        ),
+        h('td', { className: 'sc-cell-actions' },
+          h('button', {
+            type: 'button', className: 'sc-row-btn',
+            title: t('deleteOne'), 'aria-label': t('deleteOne') + ' · ' + (row.title || row.id),
+            onClick: () => setSingle(row),
+          }, h(TrashIcon, { size: 13 })),
+        ),
+      )
 
 
       const ruleRow = (key, on, body) => h('div', {
@@ -1106,10 +1351,17 @@ return h('div', { className: 'sc-page' },
                   onChange: (event) => setScope(event.target.value),
                 },
                   h('option', { value: 'all' }, t('allWorkspaces') + ' · ' + rows.length),
-                  workspaces.map(entry => h('option', { key: entry.key || 'none', value: entry.key },
-                    (entry.title || basename(entry.key) || t('noWorkspace')) + ' · ' + entry.count,
-                  )),
+                  workspaces.map(entry => h('option', {
+                    key: entry.key || 'none',
+                    value: entry.key,
+                    title: entry.key || t('noWorkspace'),
+                  }, workspaceLabel(entry) + ' · ' + entry.count)),
                 ),
+                workspaces.some(entry => !entry.registered) && h('span', { className: 'sc-hint' },
+                  t('ungroupedHint', {
+                    dirs: workspaces.filter(entry => !entry.registered).length,
+                    sessions: rows.filter(row => !row.workspace).length,
+                  })),
               ),
             ),
 
@@ -1305,7 +1557,7 @@ return h('div', { className: 'sc-page' },
                   h('span', null, t('selectAll')),
                 ),
                 h('button', {
-                  type: 'button', className: 'sc-tool-btn', disabled: scoped.length === 0, onClick: invert,
+                  type: 'button', className: 'sc-tool-btn', disabled: visible.length === 0, onClick: invert,
                 }, t('invert')),
                 h('button', {
                   type: 'button', className: 'sc-tool-btn', disabled: selected.size === 0,
@@ -1321,6 +1573,62 @@ return h('div', { className: 'sc-page' },
                     onChange: (event) => setSearch(event.target.value),
                   }),
                 ),
+              ),
+
+              // 筛选 / 排序 / 分组：只影响表格里显示哪些行与顺序，
+              // 不改动上面的规则命中（命中仍按工作区 + 搜索范围计算）。
+              h('div', { className: 'sc-filters' },
+                h('div', { className: 'sc-chips' },
+                  h('button', {
+                    type: 'button', className: 'sc-chip',
+                    'data-on': flags.length === 0 ? 'true' : 'false',
+                    'aria-pressed': flags.length === 0,
+                    onClick: () => setFlags([]),
+                  }, t('groupAll')),
+                  [['hit', 'filterHit'], ['pinned', 'filterPinned'], ['scheduled', 'filterScheduled'],
+                    ['blank', 'filterBlank'], ['live', 'filterLive'], ['ungrouped', 'filterUngrouped']]
+                    .map(([key, label]) => h('button', {
+                      key, type: 'button', className: 'sc-chip',
+                      'data-on': flags.includes(key) ? 'true' : 'false',
+                      'aria-pressed': flags.includes(key),
+                      onClick: () => setFlags(previous => (previous.includes(key)
+                        ? previous.filter(one => one !== key)
+                        : [...previous, key])),
+                    }, t(label))),
+                ),
+                h('span', { className: 'sc-spacer' }),
+                flags.length > 0 && h('span', { className: 'sc-hint' }, t('showing', { shown: visible.length, total: rows.length })),
+                h('label', { className: 'sc-control' }, t('groupBy'),
+                  h('select', {
+                    className: 'sc-select sc-select-sm', value: groupBy,
+                    'aria-label': t('groupBy'),
+                    onChange: (event) => setGroupBy(event.target.value),
+                  },
+                    h('option', { value: 'none' }, t('groupNone')),
+                    h('option', { value: 'workspace' }, t('groupWorkspace')),
+                    h('option', { value: 'status' }, t('groupStatus')),
+                  ),
+                ),
+                h('label', { className: 'sc-control' }, t('sortBy'),
+                  h('select', {
+                    className: 'sc-select sc-select-sm', value: sortKey,
+                    'aria-label': t('sortBy'),
+                    onChange: (event) => setSortKey(event.target.value),
+                  },
+                    h('option', { value: 'updated' }, t('sortUpdated')),
+                    h('option', { value: 'created' }, t('sortCreated')),
+                    h('option', { value: 'size' }, t('sortSize')),
+                    h('option', { value: 'messages' }, t('sortMessages')),
+                    h('option', { value: 'context' }, t('sortContext')),
+                    h('option', { value: 'title' }, t('sortTitle')),
+                  ),
+                ),
+                h('button', {
+                  type: 'button', className: 'sc-dir',
+                  title: sortAsc ? t('sortAsc') : t('sortDesc'),
+                  'aria-label': sortAsc ? t('sortAsc') : t('sortDesc'),
+                  onClick: () => setSortAsc(value => !value),
+                }, h('span', { 'aria-hidden': 'true' }, sortAsc ? '↑' : '↓')),
               ),
 
               busy !== null && h('div', { className: 'sc-progress' },
@@ -1345,54 +1653,27 @@ return h('div', { className: 'sc-page' },
                       h('th', { className: 'sc-nums' }, t('colContext')),
                       h('th', { className: 'sc-nums' }, t('colSize')),
                       h('th', null, t('colStatus')),
+                      h('th', { className: 'sc-cell-actions' }, ''),
                     ),
                   ),
                   h('tbody', null,
-                    scoped.length === 0
-                      ? h('tr', null, h('td', { colSpan: 8 },
+                    visible.length === 0
+                      ? h('tr', null, h('td', { colSpan: 9 },
                         h('div', { className: 'sc-empty' },
                           h(TrayIcon, null),
                           h('span', null, scanning ? t('loading') : (rows.length === 0 ? t('emptyAll') : t('emptyFiltered'))),
                         ),
                       ))
-                      : scoped.map((row) => h('tr', {
-                        key: row.id,
-                        className: selected.has(row.id) ? 'sc-sel' : undefined,
-                      },
-                        h('td', { className: 'sc-cell-check' },
-                          h('label', { className: 'sc-check' },
-                            h('input', {
-                              type: 'checkbox', checked: selected.has(row.id),
-                              'aria-label': row.title || row.id,
-                              onChange: () => toggleRow(row.id),
-                            }),
-                            h('span', { className: 'sc-check-box' }, h(CheckIcon, null)),
+                      : groups.map(group => [
+                        group.title !== null && h('tr', { key: 'group:' + group.key, className: 'sc-group-row' },
+                          h('td', { colSpan: 9 },
+                            h('span', null, group.title),
+                            h('span', { className: 'sc-hint' },
+                              t('groupCount', { count: group.rows.length, size: bytes(group.bytesTotal) })),
                           ),
                         ),
-                        h('td', { className: 'sc-cell-title' },
-                          h('div', { className: 'sc-session-title', title: row.title || row.id }, row.title || t('noTitle')),
-                          h('div', { className: 'sc-session-id' }, row.id.replace(/^session-/, '').slice(0, 8)),
-                        ),
-                        h('td', null, h('span', { className: 'sc-nowrap' }, row.workspace || basename(row.cwd) || '—')),
-                        h('td', null,
-                          h('div', { className: 'sc-nowrap' }, when(row.updatedAt || row.createdAt)),
-                          h('div', { className: 'sc-hint' }, age(row.updatedAt || row.createdAt)),
-                        ),
-                        h('td', { className: 'sc-nums' }, count(row.messages)),
-                        h('td', { className: 'sc-nums' }, tokens(row.tokens)),
-                        h('td', { className: 'sc-nums' }, bytes(row.sizeBytes)),
-                        h('td', null,
-                          h('div', { className: 'sc-badges' },
-                            row.running && h('span', { className: 'sc-badge sc-badge-run' }, t('badgeRunning')),
-                            !row.running && row.live && h('span', { className: 'sc-badge sc-badge-warn' }, t('badgeLive')),
-                            row.pinned && h('span', { className: 'sc-badge sc-badge-pin' }, t('badgePinned')),
-                            row.scheduled && h('span', { className: 'sc-badge sc-badge-sched' }, t('badgeScheduled')),
-                            row.blank && h('span', { className: 'sc-badge' }, t('badgeBlank')),
-                            row.subagent && h('span', { className: 'sc-badge sc-badge-warn' }, t('badgeSubagent')),
-                            !row.blank && !row.running && !row.live && !row.subagent && row.forked && h('span', { className: 'sc-badge' }, t('badgeForked')),
-                          ),
-                        ),
-                      )),
+                        ...group.rows.map(rowNode),
+                      ]),
                   ),
                 ),
               ),
@@ -1432,31 +1713,36 @@ return h('div', { className: 'sc-page' },
           }, t('dismiss')),
         ),
 
-        confirming && h('div', {
+        (confirming || single !== null) && h('div', {
           className: 'sc-mask',
-          onMouseDown: (event) => { if (event.target === event.currentTarget) setConfirming(false) },
+          onMouseDown: (event) => {
+            if (event.target !== event.currentTarget) return
+            setConfirming(false)
+            setSingle(null)
+          },
         },
           h('div', {
             className: 'sc-sheet', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'sc-confirm-title',
           },
-            h('h2', { id: 'sc-confirm-title' }, t('confirmTitle', { count: selectedRows.length })),
+            h('h2', { id: 'sc-confirm-title' },
+              single !== null ? t('confirmOne') : t('confirmTitle', { count: sheetRows.length })),
             h('p', { className: 'sc-sheet-body' }, t('confirmBody')),
-            h('p', { className: 'sc-sheet-body', style: { marginTop: '6px' } }, t('confirmTotal', { size: bytes(selectedBytes) })),
-            selectedRows.some(row => row.live) && h('p', { className: 'sc-sheet-body', style: { marginTop: '6px' } },
-              t('confirmInUse', { count: selectedRows.filter(row => row.live).length })),
+            h('p', { className: 'sc-sheet-body', style: { marginTop: '6px' } }, t('confirmTotal', { size: bytes(sheetBytes) })),
+            sheetRows.some(row => row.live) && h('p', { className: 'sc-sheet-body', style: { marginTop: '6px' } },
+              t('confirmInUse', { count: sheetRows.filter(row => row.live).length })),
             h('ul', { className: 'sc-preview' },
-              selectedRows.slice(0, 6).map(row => h('li', { key: row.id }, row.title || t('noTitle'))),
-              selectedRows.length > 6 && h('li', { key: '__more' }, '+' + (selectedRows.length - 6)),
+              sheetRows.slice(0, 6).map(row => h('li', { key: row.id }, row.title || t('noTitle'))),
+              sheetRows.length > 6 && h('li', { key: '__more' }, '+' + (sheetRows.length - 6)),
             ),
             h('p', { className: 'sc-warn' }, t('irreversible')),
             h('div', { className: 'sc-actions' },
               h('button', {
                 type: 'button', className: 'sc-btn', ref: cancelRef,
-                onClick: () => setConfirming(false),
+                onClick: () => { setConfirming(false); setSingle(null) },
               }, t('cancel')),
               h('button', {
                 type: 'button', className: 'sc-btn sc-btn-danger',
-                onClick: () => { void removeSelected() },
+                onClick: () => { void removeRows(sheetRows) },
               }, t('confirm')),
             ),
           ),
